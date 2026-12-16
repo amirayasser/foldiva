@@ -23,6 +23,7 @@ function traverse(root, visit) {
     const stack = [root];
     while (stack.length > 0) {
         const node = stack.pop();
+        if (!node) continue;
         visit(node);
         const children = node.children;
         if (children) {

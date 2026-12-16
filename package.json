@@ -11,6 +11,7 @@
   ],
   "activationEvents": [
     "onCommand:foldiva.collapseNested",
+    "onCommand:foldiva.expandNested",
     "onLanguage:json",
     "onLanguage:jsonc",
     "onLanguage:javascriptreact",
@@ -24,6 +25,12 @@
         "title": "Collapse Nested Structures",
         "category": "Foldiva",
         "icon": "$(fold)"
+      },
+      {
+        "command": "foldiva.expandNested",
+        "title": "Expand Nested Structures",
+        "category": "Foldiva",
+        "icon": "$(unfold)"
       }
     ],
     "menus": {
@@ -32,6 +39,11 @@
           "command": "foldiva.collapseNested",
           "when": "editorLangId == json || editorLangId == jsonc || editorLangId == javascriptreact || editorLangId == typescriptreact",
           "group": "navigation@99"
+        },
+        {
+          "command": "foldiva.expandNested",
+          "when": "editorLangId == json || editorLangId == jsonc || editorLangId == javascriptreact || editorLangId == typescriptreact",
+          "group": "navigation@100"
         }
       ]
     },
@@ -41,13 +53,21 @@
         "key": "ctrl+alt+shift+f",
         "mac": "cmd+alt+shift+f",
         "when": "editorTextFocus && (editorLangId == json || editorLangId == jsonc || editorLangId == javascriptreact || editorLangId == typescriptreact)"
+      },
+      {
+        "command": "foldiva.expandNested",
+        "key": "ctrl+alt+shift+u",
+        "mac": "cmd+alt+shift+u",
+        "when": "editorTextFocus && (editorLangId == json || editorLangId == jsonc || editorLangId == javascriptreact || editorLangId == typescriptreact)"
       }
     ]
   },
   "scripts": {
     "lint": "eslint .",
     "pretest": "npm run lint",
-    "test": "node --test test/*.unit.test.js && vscode-test"
+    "test:unit": "node --test test/*.unit.test.js",
+    "test:integration": "vscode-test",
+    "test": "npm run test:unit && npm run test:integration"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",

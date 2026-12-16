@@ -35,34 +35,82 @@ function nextAction(state, documentVersion) {
     return state && state.version === documentVersion ? 'unfold' : 'fold';
 }
 
-/** @type {WeakMap<import('vscode').TextEditor, { version: number }>} */
-const foldedEditors = new WeakMap();
+/**
+ * @typedef {{ uri: string, version: number, selectionLines: number[] }} TrackedFoldState
+ */
+
+/** @type {WeakMap<import('vscode').TextEditor, TrackedFoldState>} */
+const trackedEditors = new WeakMap();
 
 /**
+ * @param {import('vscode').TextEditor} editor
+ * @param {{ offset: number, length: number }[]} nodes
+ * @returns {FoldRange[]}
+ */
+function rangesFromNodes(editor, nodes) {
+    const document = editor.document;
+    return nodes.map((node) => {
+        const start = document.positionAt(node.offset);
+        const end = document.positionAt(node.offset + node.length - 1);
+        return { startLine: start.line, endLine: end.line };
+    });
+}
+
+/**
+ * Always collapses the valid ranges and remembers the lines it targeted
+ * so a follow-up expand can unfold the same structures.
  * @param {import('vscode').TextEditor} editor
  * @param {FoldRange[]} ranges
  */
 async function foldRanges(editor, ranges) {
     const valid = normalizeRanges(ranges);
-    if (!valid.length) return;
-
     const selectionLines = valid.map((range) => range.startLine);
-    const action = nextAction(foldedEditors.get(editor), editor.document.version);
 
-    if (action === 'unfold') {
-        foldedEditors.delete(editor);
-        await vscode.commands.executeCommand('editor.unfold', {
-            selectionLines,
-            levels: 1,
-        });
+    if (!selectionLines.length) {
+        trackedEditors.delete(editor);
         return;
     }
 
-    foldedEditors.set(editor, { version: editor.document.version });
+    trackedEditors.set(editor, {
+        uri: editor.document.uri.toString(),
+        version: editor.document.version,
+        selectionLines,
+    });
+
     await vscode.commands.executeCommand('editor.fold', {
         selectionLines,
         levels: 1,
         direction: 'down',
+    });
+}
+
+/**
+ * Always expands: prefers the lines remembered from Foldiva's last collapse
+ * while the document is unchanged, otherwise falls back to the current ranges.
+ * @param {import('vscode').TextEditor} editor
+ * @param {FoldRange[]} ranges
+ */
+async function unfoldRanges(editor, ranges) {
+    const tracked = trackedEditors.get(editor);
+    trackedEditors.delete(editor);
+
+    let selectionLines;
+
+    if (
+        tracked &&
+        tracked.uri === editor.document.uri.toString() &&
+        tracked.version === editor.document.version
+    ) {
+        selectionLines = tracked.selectionLines;
+    } else {
+        selectionLines = normalizeRanges(ranges).map((range) => range.startLine);
+    }
+
+    if (!selectionLines.length) return;
+
+    await vscode.commands.executeCommand('editor.unfold', {
+        selectionLines,
+        levels: 1,
     });
 }
 
@@ -72,14 +120,23 @@ async function foldRanges(editor, ranges) {
  * @param {{ offset: number, length: number }[]} nodes
  */
 async function foldNodes(editor, nodes) {
-    const document = editor.document;
-    const ranges = nodes.map((node) => {
-        const start = document.positionAt(node.offset);
-        const end = document.positionAt(node.offset + node.length - 1);
-        return { startLine: start.line, endLine: end.line };
-    });
-
-    await foldRanges(editor, ranges);
+    await foldRanges(editor, rangesFromNodes(editor, nodes));
 }
 
-module.exports = { foldNodes, foldRanges, normalizeRanges, nextAction };
+/**
+ * Unfolds jsonc-parser nodes.
+ * @param {import('vscode').TextEditor} editor
+ * @param {{ offset: number, length: number }[]} nodes
+ */
+async function unfoldNodes(editor, nodes) {
+    await unfoldRanges(editor, rangesFromNodes(editor, nodes));
+}
+
+module.exports = {
+    foldNodes,
+    unfoldNodes,
+    foldRanges,
+    unfoldRanges,
+    normalizeRanges,
+    nextAction,
+};
