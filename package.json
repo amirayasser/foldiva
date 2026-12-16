@@ -1,0 +1,68 @@
+{
+  "name": "foldiva",
+  "displayName": "Foldiva",
+  "description": "Smart code folding for JSON, JSX and TSX.",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.150.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:foldiva.collapseNested",
+    "onLanguage:json",
+    "onLanguage:jsonc",
+    "onLanguage:javascriptreact",
+    "onLanguage:typescriptreact"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "foldiva.collapseNested",
+        "title": "Collapse Nested Structures",
+        "category": "Foldiva",
+        "icon": "$(fold)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "foldiva.collapseNested",
+          "when": "editorLangId == json || editorLangId == jsonc || editorLangId == javascriptreact || editorLangId == typescriptreact",
+          "group": "navigation@99"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "foldiva.collapseNested",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f",
+        "when": "editorTextFocus && (editorLangId == json || editorLangId == jsonc || editorLangId == javascriptreact || editorLangId == typescriptreact)"
+      }
+    ]
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "pretest": "npm run lint",
+    "test": "node --test test/*.unit.test.js && vscode-test"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "24.x",
+    "@types/vscode": "^1.150.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.0.0",
+    "eslint": "^10.5.0"
+  },
+  "overrides": {
+    "diff": "^8.0.4",
+    "serialize-javascript": "^7.0.6"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.28.5",
+    "jsonc-parser": "^3.3.1"
+  }
+}
