@@ -1,9 +1,15 @@
-# Change Log
+# Changelog
 
-All notable changes to the "foldiva" extension will be documented in this file.
-
-Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
+All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-- Initial release
+### Added
+
+- Support for JSON and JSONC nested folding, including nested objects and arrays.
+- Support for JSX and TSX nested folding, including self-closing elements, nested structures in attributes, spread attributes, fragments, conditional rendering, expressions, map callbacks, multiple roots, and TSX syntax.
+- Explicit Collapse and Expand commands.
+- Editor-specific folding state handling.
+- Keyboard shortcuts for Collapse and Expand.
+- Editor toolbar actions for supported languages.
+- Unit and integration test coverage.
