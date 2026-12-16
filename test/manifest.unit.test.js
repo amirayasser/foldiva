@@ -19,12 +19,12 @@ test('package exposes explicit collapse and expand commands, menus and keybindin
     assert.equal(expand.title, 'Expand Nested Structures');
     assert.equal(expand.category, 'Foldiva');
 
-    assert.ok(pkg.activationEvents.includes('onCommand:foldiva.collapseNested'));
-    assert.ok(pkg.activationEvents.includes('onCommand:foldiva.expandNested'));
-
     const menuCommands = pkg.contributes.menus['editor/title'].map((item) => item.command);
     assert.ok(menuCommands.includes('foldiva.collapseNested'));
     assert.ok(menuCommands.includes('foldiva.expandNested'));
+
+    assert.ok(!pkg.activationEvents.includes('onCommand:foldiva.collapseNested'));
+    assert.ok(!pkg.activationEvents.includes('onCommand:foldiva.expandNested'));
 
     const keybindings = new Map(
         pkg.contributes.keybindings.map((binding) => [binding.command, binding])
@@ -33,6 +33,32 @@ test('package exposes explicit collapse and expand commands, menus and keybindin
     assert.equal(keybindings.get('foldiva.collapseNested').mac, 'cmd+alt+shift+f');
     assert.equal(keybindings.get('foldiva.expandNested').key, 'ctrl+alt+shift+u');
     assert.equal(keybindings.get('foldiva.expandNested').mac, 'cmd+alt+shift+u');
+});
+
+test('toolbar contributions target all supported languages with prioritized ordering', () => {
+    const supportedLanguages = ['json', 'jsonc', 'javascriptreact', 'typescriptreact'];
+    const menu = pkg.contributes.menus['editor/title'];
+    const collapse = menu.find((item) => item.command === 'foldiva.collapseNested');
+    const expand = menu.find((item) => item.command === 'foldiva.expandNested');
+
+    assert.ok(collapse);
+    assert.ok(expand);
+    assert.equal(collapse.when, expand.when);
+
+    const languageIds = collapse.when
+        .split('||')
+        .map((part) => part.trim())
+        .filter((part) => part.startsWith('editorLangId == '))
+        .map((part) => part.slice('editorLangId == '.length));
+    assert.deepEqual(languageIds, supportedLanguages);
+
+    const collapseOrder = Number(collapse.group.replace('navigation@', ''));
+    const expandOrder = Number(expand.group.replace('navigation@', ''));
+    assert.equal(collapse.group, `navigation@${collapseOrder}`);
+    assert.equal(expand.group, `navigation@${expandOrder}`);
+    assert.ok(collapseOrder < 0);
+    assert.ok(expandOrder < 0);
+    assert.ok(collapseOrder < expandOrder);
 });
 
 test('unit and VS Code integration tests use separate runners', () => {

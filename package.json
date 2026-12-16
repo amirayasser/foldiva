@@ -10,8 +10,6 @@
     "Other"
   ],
   "activationEvents": [
-    "onCommand:foldiva.collapseNested",
-    "onCommand:foldiva.expandNested",
     "onLanguage:json",
     "onLanguage:jsonc",
     "onLanguage:javascriptreact",
@@ -38,12 +36,12 @@
         {
           "command": "foldiva.collapseNested",
           "when": "editorLangId == json || editorLangId == jsonc || editorLangId == javascriptreact || editorLangId == typescriptreact",
-          "group": "navigation@99"
+          "group": "navigation@-1000"
         },
         {
           "command": "foldiva.expandNested",
           "when": "editorLangId == json || editorLangId == jsonc || editorLangId == javascriptreact || editorLangId == typescriptreact",
-          "group": "navigation@100"
+          "group": "navigation@-999"
         }
       ]
     },
