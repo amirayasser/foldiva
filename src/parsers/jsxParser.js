@@ -108,9 +108,7 @@ function getJsxFoldRanges(text) {
      */
     function collect(node, depth) {
         const children = getJsxChildren(node);
-        if (depth >= 2 && node.loc && node.loc.start.line < node.loc.end.line) {
-            // Skip self-closing elements (no closing element / no children block) - they are
-            // typically single-line; the multiline guard also protects. Also skip empty fragments.
+        if (depth >= 2 && node.loc && node.loc.start.line < node.loc.end.line && !isSelfClosingElement(node)) {
             ranges.push({ startLine: node.loc.start.line - 1, endLine: node.loc.end.line - 1 });
         }
 
@@ -135,6 +133,14 @@ function getJsxFoldRanges(text) {
 
 /**
  * @param {any} node
+ * @returns {boolean}
+ */
+function isSelfClosingElement(node) {
+    return node.type === 'JSXElement' && node.openingElement?.selfClosing === true;
+}
+
+/**
+ * @param {any} node
  * @returns {any[]}
  */
 function getJsxChildren(node) {
@@ -142,6 +148,11 @@ function getJsxChildren(node) {
     const out = [];
 
     if (node.type === 'JSXElement') {
+        if (node.openingElement?.attributes) {
+            for (const attribute of node.openingElement.attributes) {
+                collectJsxFromExpression(attribute, out);
+            }
+        }
         for (const child of node.children || []) {
             collectChildNode(child, out);
         }

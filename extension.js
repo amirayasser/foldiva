@@ -1,5 +1,5 @@
 ﻿const vscode = require('vscode');
-const { getJsonNodes } = require('./src/parsers/jsonParser');
+const { getJsonFoldNodes } = require('./src/parsers/jsonParser');
 const { foldNodes, foldRanges } = require('./src/core/foldingEngine');
 
 const SUPPORTED_LANGUAGES = new Set(['json', 'jsonc', 'javascriptreact', 'typescriptreact']);
@@ -28,7 +28,7 @@ function activate(context) {
         const text = document.getText();
 
         if (language === 'json' || language === 'jsonc') {
-            const nodes = getJsonNodes(text, 'object');
+            const nodes = getJsonFoldNodes(text);
             await foldNodes(editor, nodes);
             return;
         }

@@ -178,3 +178,81 @@ test('handles JSX elements nested inside expressions (ternary)', () => {
     const starts = ranges.map((r) => r.startLine);
     assert.deepEqual(starts, [4]);
 });
+
+test('does not emit ranges for multiline self-closing components', () => {
+    const src = [
+        'const el = (',
+        '<div>',
+        '  <section>',
+        '    <Comp',
+        '      a={1}',
+        '      b={2}',
+        '    />',
+        '  </section>',
+        '</div>',
+        ');',
+    ].join('\n');
+
+    assert.deepEqual(foldable(src), []);
+});
+
+test('handles JSX nested inside component props', () => {
+    const src = [
+        'const el = (',
+        '<div>',
+        '  <Comp',
+        '    render={',
+        '      <section>',
+        '        <p>',
+        '          Hello',
+        '        </p>',
+        '      </section>',
+        '    }',
+        '  />',
+        '</div>',
+        ');',
+    ].join('\n');
+
+    const starts = foldable(src).map((r) => r.startLine);
+    assert.deepEqual(starts, [4, 5]);
+});
+
+test('keeps JSX prop children at depth 1 when the prop owner is the root', () => {
+    const src = [
+        'const el = (',
+        '<Comp',
+        '  render={',
+        '    <section>',
+        '      <p>',
+        '        Hello',
+        '      </p>',
+        '    </section>',
+        '  }',
+        '/>',
+        ');',
+    ].join('\n');
+
+    const starts = foldable(src).map((r) => r.startLine);
+    assert.deepEqual(starts, [4]);
+});
+
+test('handles JSX inside spread attributes as nested children', () => {
+    const src = [
+        'const el = (',
+        '<div>',
+        '  <Comp',
+        '    {...{ content: (',
+        '      <section>',
+        '        <p>',
+        '          Hi',
+        '        </p>',
+        '      </section>',
+        '    ) }}',
+        '  />',
+        '</div>',
+        ');',
+    ].join('\n');
+
+    const starts = foldable(src).map((r) => r.startLine);
+    assert.deepEqual(starts, [4, 5]);
+});

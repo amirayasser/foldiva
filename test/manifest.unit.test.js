@@ -9,6 +9,6 @@ test('package exposes unified command and keybinding', async () => {
 
     const keybinding = pkg.contributes.keybindings[0];
     assert.equal(keybinding.command, 'foldiva.collapseNested');
-    assert.equal(keybinding.key, 'ctrl+alt+f');
-    assert.equal(keybinding.mac, 'cmd+alt+f');
+    assert.equal(keybinding.key, 'ctrl+alt+shift+f');
+    assert.equal(keybinding.mac, 'cmd+alt+shift+f');
 });
