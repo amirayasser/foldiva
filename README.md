@@ -77,3 +77,7 @@ Useful additions to capture later:
 - A before-and-after screenshot of collapsing a deeply nested JSON or JSONC file, with the editor toolbar visible.
 - A short GIF showing the Collapse and Expand toolbar actions on a nested JSX or TSX file.
 - A screenshot of both Foldiva commands in the Command Palette.
+
+## License
+
+Foldiva is licensed under the [MIT License](https://github.com/amirayasser/foldiva/blob/main/LICENSE).
