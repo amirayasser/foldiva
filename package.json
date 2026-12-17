@@ -1,15 +1,30 @@
 {
   "name": "foldiva",
   "displayName": "Foldiva",
-  "description": "Smart code folding for JSON, JSX and TSX.",
+  "description": "Smart code folding for JSON, JSONC, JSX, and TSX.",
   "icon": "images/icon.png",
   "version": "0.0.1",
+  "publisher": "amirayasser",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amirayasser/foldiva.git"
+  },
+  "homepage": "https://github.com/amirayasser/foldiva",
+  "bugs": "https://github.com/amirayasser/foldiva/issues",
   "engines": {
     "vscode": "^1.150.0"
   },
   "categories": [
-    "Other"
+    "Programming Languages"
+  ],
+  "keywords": [
+    "code-folding",
+    "json",
+    "jsonc",
+    "jsx",
+    "tsx",
+    "vscode"
   ],
   "activationEvents": [
     "onLanguage:json",

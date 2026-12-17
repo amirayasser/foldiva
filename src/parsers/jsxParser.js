@@ -62,7 +62,8 @@ function walk(value, visit) {
  * Collect JSX/Fragment nodes that should be folded.
  * Rule (Option B): keep root JSX expanded, keep its direct children expanded,
  * collapse JSX elements nested deeper than the first child level.
- * Fragments participate in depth calculations. Self-closing elements are ignored.
+ * Fragments participate in depth calculations. Multiline self-closing elements are
+ * foldable because VS Code provides folding ranges for them.
  *
  * @param {string} text
  * @returns {{ startLine: number, endLine: number }[]}
@@ -108,7 +109,7 @@ function getJsxFoldRanges(text) {
      */
     function collect(node, depth) {
         const children = getJsxChildren(node);
-        if (depth >= 2 && node.loc && node.loc.start.line < node.loc.end.line && !isSelfClosingElement(node)) {
+        if (depth >= 2 && node.loc && node.loc.start.line < node.loc.end.line) {
             ranges.push({ startLine: node.loc.start.line - 1, endLine: node.loc.end.line - 1 });
         }
 
@@ -129,14 +130,6 @@ function getJsxFoldRanges(text) {
         seen.add(key);
         return true;
     });
-}
-
-/**
- * @param {any} node
- * @returns {boolean}
- */
-function isSelfClosingElement(node) {
-    return node.type === 'JSXElement' && node.openingElement?.selfClosing === true;
 }
 
 /**

@@ -179,7 +179,7 @@ test('handles JSX elements nested inside expressions (ternary)', () => {
     assert.deepEqual(starts, [4]);
 });
 
-test('does not emit ranges for multiline self-closing components', () => {
+test('folds multiline self-closing components', () => {
     const src = [
         'const el = (',
         '<div>',
@@ -191,6 +191,47 @@ test('does not emit ranges for multiline self-closing components', () => {
         '  </section>',
         '</div>',
         ');',
+    ].join('\n');
+
+    const ranges = foldable(src);
+    assert.deepEqual(ranges.map((r) => r.startLine), [3]);
+});
+
+test('folds nested multiline self-closing components with object attributes', () => {
+    const src = [
+        'function Test({ product }) {', // 0
+        '  return (',                     // 1
+        '    <article>',                  // 2
+        '      <div>',                    // 3
+        '        <CustomBadge',           // 4
+        '          config={{',            // 5
+        '            type: "sale",',      // 6
+        '            style: {',           // 7
+        '              color: "red",',    // 8
+        '            },',                 // 9
+        '          }}',                   // 10
+        '        />',                     // 11
+        '      </div>',                   // 12
+        '    </article>',                 // 13
+        '  );',                           // 14
+        '}',                              // 15
+    ].join('\n');
+
+    const ranges = foldable(src);
+    assert.deepEqual(ranges, [{ startLine: 4, endLine: 11 }]);
+});
+
+test('leaves preserved JSX levels unfolded for a single-line self-closing child', () => {
+    const src = [
+        'function Test() {', // 0
+        '  return (',         // 1
+        '    <article>',      // 2
+        '      <div>',        // 3
+        '        <CustomBadge />', // 4
+        '      </div>',       // 5
+        '    </article>',     // 6
+        '  );',               // 7
+        '}',                  // 8
     ].join('\n');
 
     assert.deepEqual(foldable(src), []);

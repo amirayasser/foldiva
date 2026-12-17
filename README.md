@@ -7,7 +7,7 @@ Foldiva is a Visual Studio Code extension for folding and expanding nested code 
 - Smart nested folding for JSON and JSONC, including nested objects and arrays.
 - Nested JSX folding for `.jsx` files.
 - Nested TSX folding for `.tsx` files, including TypeScript syntax.
-- Folding skips self-closing JSX elements and keeps the root JSX element and its direct children expanded.
+- Multiline self-closing JSX elements are folded; the root JSX element and its direct children remain expanded.
 - Separate **Collapse** and **Expand** commands instead of a single toggle action.
 - Editor toolbar actions for supported languages.
 - Keyboard shortcuts for both Collapse and Expand.
@@ -80,4 +80,4 @@ Useful additions to capture later:
 
 ## License
 
-Foldiva is licensed under the [MIT License](https://github.com/amirayasser/foldiva/blob/main/LICENSE).
+Foldiva is licensed under the [MIT License](LICENSE).

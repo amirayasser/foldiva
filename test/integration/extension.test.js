@@ -23,6 +23,13 @@ function assertUnchanged(editor, content) {
     assert.strictEqual(editor.document.getText(), content);
 }
 
+function visibleLineCount(editor) {
+    return editor.visibleRanges.reduce(
+        (total, range) => total + range.end.line - range.start.line + 1,
+        0
+    );
+}
+
 suite('Foldiva Extension Integration', () => {
     suiteTeardown(async () => {
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
@@ -211,6 +218,63 @@ suite('Foldiva Extension Integration', () => {
         assert.ok(!SUPPORTED_LANGUAGE_IDS.includes(editor.document.languageId));
 
         await runCollapseExpand();
+        assertUnchanged(editor, content);
+    });
+
+    test('folds a nested multiline self-closing JSX element with object attributes', async () => {
+        const content = [
+            'function Test({ product }) {',
+            '  return (',
+            '    <article>',
+            '      <div>',
+            '        <CustomBadge',
+            '          config={{',
+            '            type: "sale",',
+            '            style: {',
+            '              color: "red",',
+            '            },',
+            '          }}',
+            '        />',
+            '      </div>',
+            '    </article>',
+            '  );',
+            '}',
+            '',
+        ].join('\n');
+        const editor = await openFixture('self-closing-object-props.jsx', content);
+        assert.strictEqual(editor.document.languageId, 'javascriptreact');
+
+        const before = visibleLineCount(editor);
+        await vscode.commands.executeCommand('foldiva.collapseNested');
+        const afterCollapse = visibleLineCount(editor);
+        assert.ok(afterCollapse < before, 'expected the nested multiline self-closing element to fold');
+
+        await vscode.commands.executeCommand('foldiva.expandNested');
+        assert.strictEqual(visibleLineCount(editor), before);
+        assertUnchanged(editor, content);
+    });
+
+    test('keeps preserved JSX levels unfolded for a single-line nested self-closing element', async () => {
+        const content = [
+            'function Test() {',
+            '  return (',
+            '    <article>',
+            '      <div>',
+            '        <CustomBadge />',
+            '      </div>',
+            '    </article>',
+            '  );',
+            '}',
+            '',
+        ].join('\n');
+        const editor = await openFixture('self-closing-single-line.jsx', content);
+        assert.strictEqual(editor.document.languageId, 'javascriptreact');
+
+        const before = visibleLineCount(editor);
+        await vscode.commands.executeCommand('foldiva.collapseNested');
+        assert.strictEqual(visibleLineCount(editor), before);
+
+        await vscode.commands.executeCommand('foldiva.expandNested');
         assertUnchanged(editor, content);
     });
 
