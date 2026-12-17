@@ -46,6 +46,16 @@
         "title": "Expand Nested Structures",
         "category": "Foldiva",
         "icon": "$(unfold)"
+      },
+      {
+        "command": "foldiva.collapseAll",
+        "title": "Collapse All Structures",
+        "category": "Foldiva"
+      },
+      {
+        "command": "foldiva.expandAll",
+        "title": "Expand All Structures",
+        "category": "Foldiva"
       }
     ],
     "menus": {

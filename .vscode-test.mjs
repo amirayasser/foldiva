@@ -5,4 +5,9 @@ export default defineConfig({
 	mocha: {
 		timeout: 15000,
 	},
+	launchArgs: [
+		'--disable-renderer-backgrounding',
+		'--disable-backgrounding-occluded-windows',
+		'--disable-features=CalculateNativeWinOcclusion',
+	],
 });

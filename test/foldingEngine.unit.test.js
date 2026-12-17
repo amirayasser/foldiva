@@ -17,7 +17,7 @@ Module._load = function (request, parent, isMain) {
     return originalLoad.call(this, request, parent, isMain);
 };
 
-const { foldRanges, unfoldRanges, normalizeRanges, nextAction } = require('../src/core/foldingEngine');
+const { foldRanges, unfoldRanges, foldAllRanges, unfoldAll, normalizeRanges, nextAction } = require('../src/core/foldingEngine');
 
 Module._load = originalLoad;
 
@@ -120,4 +120,44 @@ test('tracked state is isolated per editor', async () => {
     await unfoldRanges(second, [{ startLine: 30, endLine: 32 }]);
 
     assert.deepEqual(selectionLinesFor('editor.unfold'), [[2], [8]]);
+});
+
+test('foldAllRanges folds without changing tracked nested state', async () => {
+    calls.length = 0;
+    const editor = makeEditor('file:///all.json', 1);
+
+    await foldRanges(editor, [{ startLine: 2, endLine: 5 }]);
+    calls.length = 0;
+    await foldAllRanges(editor, [
+        { startLine: 0, endLine: 8 },
+        { startLine: 2, endLine: 5 },
+    ]);
+
+    assert.deepEqual(selectionLinesFor('editor.fold'), [[0, 2]]);
+
+    calls.length = 0;
+    await unfoldRanges(editor, [{ startLine: 9, endLine: 12 }]);
+    assert.deepEqual(selectionLinesFor('editor.unfold'), [[2]]);
+});
+
+test('foldAllRanges ignores empty and invalid ranges without tracking state', async () => {
+    calls.length = 0;
+    const editor = makeEditor('file:///all-empty.json', 1);
+
+    await foldRanges(editor, [{ startLine: 2, endLine: 5 }]);
+    calls.length = 0;
+    await foldAllRanges(editor, [{ startLine: 4, endLine: 4 }]);
+
+    assert.deepEqual(calls, []);
+
+    await unfoldRanges(editor, []);
+    assert.deepEqual(selectionLinesFor('editor.unfold'), [[2]]);
+});
+
+test('unfoldAll uses the built-in unfold all command', async () => {
+    calls.length = 0;
+
+    await unfoldAll();
+
+    assert.deepEqual(calls, [{ command: 'editor.unfoldAll', args: undefined }]);
 });

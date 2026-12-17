@@ -11,12 +11,22 @@ async function openFixture(name, content) {
     const filePath = path.join(tempRoot, name);
     fs.writeFileSync(filePath, content, 'utf8');
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
-    return vscode.window.showTextDocument(document, { preview: false });
+    const editor = await vscode.window.showTextDocument(document, { preview: false });
+    await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+    return editor;
 }
 
 async function runCollapseExpand() {
     await vscode.commands.executeCommand('foldiva.collapseNested');
     await vscode.commands.executeCommand('foldiva.expandNested');
+}
+
+async function foldLineWithBuiltInCommand(line) {
+    await vscode.commands.executeCommand('editor.fold', {
+        selectionLines: [line],
+        levels: 1,
+        direction: 'down',
+    });
 }
 
 function assertUnchanged(editor, content) {
@@ -27,6 +37,33 @@ function visibleLineCount(editor) {
     return editor.visibleRanges.reduce(
         (total, range) => total + range.end.line - range.start.line + 1,
         0
+    );
+}
+
+function delay(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForVisibleLineCount(editor, predicate, message, timeout = 3000) {
+    const started = Date.now();
+    let count = visibleLineCount(editor);
+    while (!predicate(count) && Date.now() - started < timeout) {
+        await delay(10);
+        count = visibleLineCount(editor);
+    }
+    assert.ok(predicate(count), `${message} (visible lines: ${count})`);
+    return count;
+}
+
+function waitForFolded(editor, before, message) {
+    return waitForVisibleLineCount(editor, (count) => count < before, message);
+}
+
+function waitForVisibleLines(editor, expected) {
+    return waitForVisibleLineCount(
+        editor,
+        (count) => count === expected,
+        `expected ${expected} visible lines`
     );
 }
 
@@ -52,6 +89,8 @@ suite('Foldiva Extension Integration', () => {
         const commands = await vscode.commands.getCommands(true);
         assert.ok(commands.includes('foldiva.collapseNested'));
         assert.ok(commands.includes('foldiva.expandNested'));
+        assert.ok(commands.includes('foldiva.collapseAll'));
+        assert.ok(commands.includes('foldiva.expandAll'));
     });
 
     test('collapses and expands nested JSON', async () => {
@@ -218,6 +257,8 @@ suite('Foldiva Extension Integration', () => {
         assert.ok(!SUPPORTED_LANGUAGE_IDS.includes(editor.document.languageId));
 
         await runCollapseExpand();
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        await vscode.commands.executeCommand('foldiva.expandAll');
         assertUnchanged(editor, content);
     });
 
@@ -246,11 +287,10 @@ suite('Foldiva Extension Integration', () => {
 
         const before = visibleLineCount(editor);
         await vscode.commands.executeCommand('foldiva.collapseNested');
-        const afterCollapse = visibleLineCount(editor);
-        assert.ok(afterCollapse < before, 'expected the nested multiline self-closing element to fold');
+        await waitForFolded(editor, before, 'expected the nested multiline self-closing element to fold');
 
         await vscode.commands.executeCommand('foldiva.expandNested');
-        assert.strictEqual(visibleLineCount(editor), before);
+        await waitForVisibleLines(editor, before);
         assertUnchanged(editor, content);
     });
 
@@ -278,10 +318,289 @@ suite('Foldiva Extension Integration', () => {
         assertUnchanged(editor, content);
     });
 
+    test('collapseAll folds JSON root objects, nested objects, and arrays, and expandAll restores them', async () => {
+        const content = [
+            '{',
+            '  "name": "demo",',
+            '  "config": {',
+            '    "items": [',
+            '      {',
+            '        "id": 1',
+            '      },',
+            '      {',
+            '        "id": 2',
+            '      }',
+            '    ]',
+            '  },',
+            '  "matrix": [',
+            '    [',
+            '      1,',
+            '      2',
+            '    ]',
+            '  ]',
+            '}',
+            '',
+        ].join('\n');
+        const editor = await openFixture('collapse-all-levels.json', content);
+        assert.strictEqual(editor.document.languageId, 'json');
+
+        const before = visibleLineCount(editor);
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        await waitForFolded(editor, before, 'expected collapseAll to fold the JSON structures');
+
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, before);
+        assertUnchanged(editor, content);
+    });
+
+    test('collapseAll folds JSONC structures and expandAll restores them', async () => {
+        const content = [
+            '// leading comment',
+            '{',
+            '  "a": {',
+            '    "b": [',
+            '      1,',
+            '      2',
+            '    ]',
+            '  }',
+            '}',
+            '',
+        ].join('\n');
+        const editor = await openFixture('collapse-all-jsonc.jsonc', content);
+        assert.strictEqual(editor.document.languageId, 'jsonc');
+
+        const before = visibleLineCount(editor);
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        await waitForFolded(editor, before, 'expected collapseAll to fold JSONC');
+
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, before);
+        assertUnchanged(editor, content);
+    });
+
+    test('collapseAll folds basic and deeply nested JSX, and expandAll restores it', async () => {
+        const content = [
+            'const View = () => (',
+            '  <main>',
+            '    <section>',
+            '      <article>',
+            '        <p>Hello</p>',
+            '      </article>',
+            '    </section>',
+            '  </main>',
+            ');',
+            '',
+        ].join('\n');
+        const editor = await openFixture('collapse-all-deep.jsx', content);
+        assert.strictEqual(editor.document.languageId, 'javascriptreact');
+
+        const before = visibleLineCount(editor);
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        await waitForFolded(editor, before, 'expected collapseAll to fold JSX');
+
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, before);
+        assertUnchanged(editor, content);
+    });
+
+    test('collapseAll folds multiline self-closing JSX elements and expandAll restores them', async () => {
+        const content = [
+            'function Test({ product }) {',
+            '  return (',
+            '    <article>',
+            '      <div>',
+            '        <CustomBadge',
+            '          config={{',
+            '            type: "sale",',
+            '            style: {',
+            '              color: "red",',
+            '            },',
+            '          }}',
+            '        />',
+            '      </div>',
+            '    </article>',
+            '  );',
+            '}',
+            '',
+        ].join('\n');
+        const editor = await openFixture('collapse-all-self-closing.jsx', content);
+        assert.strictEqual(editor.document.languageId, 'javascriptreact');
+
+        const before = visibleLineCount(editor);
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        await waitForFolded(editor, before, 'expected collapseAll to fold self-closing JSX');
+
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, before);
+        assertUnchanged(editor, content);
+    });
+
+    test('collapseAll works when there are no level-3 structures while collapseNested remains a no-op', async () => {
+        const content = [
+            'const View = () => (',
+            '  <article>',
+            '    <p>',
+            '      Hello',
+            '    </p>',
+            '  </article>',
+            ');',
+            '',
+        ].join('\n');
+        const editor = await openFixture('collapse-all-no-level-3.jsx', content);
+        assert.strictEqual(editor.document.languageId, 'javascriptreact');
+
+        const before = visibleLineCount(editor);
+        await vscode.commands.executeCommand('foldiva.collapseNested');
+        await delay(20);
+        assert.strictEqual(visibleLineCount(editor), before);
+
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        const afterCollapseAll = await waitForFolded(editor, before, 'expected collapseAll to fold');
+
+        await vscode.commands.executeCommand('foldiva.expandNested');
+        await delay(20);
+        assert.strictEqual(visibleLineCount(editor), afterCollapseAll);
+
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, before);
+        assertUnchanged(editor, content);
+    });
+
+    test('expandAll expands structures previously folded by collapseNested', async () => {
+        const content = [
+            'const View = () => (',
+            '  <main>',
+            '    <section>',
+            '      <p>',
+            '        Hello',
+            '      </p>',
+            '    </section>',
+            '  </main>',
+            ');',
+            '',
+        ].join('\n');
+        const editor = await openFixture('expand-all-after-collapse-nested.jsx', content);
+        assert.strictEqual(editor.document.languageId, 'javascriptreact');
+
+        const before = visibleLineCount(editor);
+        await vscode.commands.executeCommand('foldiva.collapseNested');
+        await waitForFolded(editor, before, 'expected collapseNested to fold');
+
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, before);
+        assertUnchanged(editor, content);
+    });
+
+    test('expandAll expands folds created outside Foldiva', async () => {
+        const content = [
+            '{',
+            '  "a": {',
+            '    "b": [',
+            '      1,',
+            '      2',
+            '    ]',
+            '  }',
+            '}',
+            '',
+        ].join('\n');
+        const editor = await openFixture('expand-all-manual.json', content);
+        assert.strictEqual(editor.document.languageId, 'json');
+
+        const before = visibleLineCount(editor);
+        await foldLineWithBuiltInCommand(0);
+        await waitForFolded(editor, before, 'expected built-in fold command to fold');
+
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, before);
+        assertUnchanged(editor, content);
+    });
+
+    test('collapseAll and expandAll can be invoked repeatedly without changing the document', async () => {
+        const content = '{\n  "a": {\n    "b": [\n      1\n    ]\n  }\n}\n';
+        const editor = await openFixture('collapse-all-repeat.json', content);
+        const before = visibleLineCount(editor);
+
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        const afterFirstCollapse = await waitForFolded(editor, before, 'expected collapseAll to fold');
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        await delay(20);
+        assert.ok(visibleLineCount(editor) <= afterFirstCollapse);
+
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, before);
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await delay(20);
+        assert.strictEqual(visibleLineCount(editor), before);
+        assertUnchanged(editor, content);
+    });
+
+    test('collapseAll and expandAll act only on the active editor when switching editors', async () => {
+        const jsonContent = '{\n  "a": {\n    "b": [\n      1\n    ]\n  }\n}\n';
+        const jsxContent = [
+            'const View = () => (',
+            '  <main>',
+            '    <p>',
+            '      Hello',
+            '    </p>',
+            '  </main>',
+            ');',
+            '',
+        ].join('\n');
+        const jsonDocument = await openFixture('collapse-all-switch.json', jsonContent);
+        const jsonBefore = visibleLineCount(jsonDocument);
+        const jsxDocument = await openFixture('collapse-all-switch.jsx', jsxContent);
+        const jsxBefore = visibleLineCount(jsxDocument);
+
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        const jsxFolded = await waitForFolded(jsxDocument, jsxBefore, 'expected collapseAll to fold JSX');
+
+        let editor = await vscode.window.showTextDocument(jsonDocument.document, { preview: false });
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        await waitForFolded(editor, jsonBefore, 'expected collapseAll to fold JSON');
+
+        editor = await vscode.window.showTextDocument(jsxDocument.document, { preview: false });
+        await waitForVisibleLines(editor, jsxFolded);
+
+        editor = await vscode.window.showTextDocument(jsonDocument.document, { preview: false });
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, jsonBefore);
+
+        editor = await vscode.window.showTextDocument(jsxDocument.document, { preview: false });
+        await waitForVisibleLines(editor, jsxFolded);
+        await vscode.commands.executeCommand('foldiva.expandAll');
+        await waitForVisibleLines(editor, jsxBefore);
+        assertUnchanged(jsonDocument, jsonContent);
+        assertUnchanged(jsxDocument, jsxContent);
+    });
+
+    test('collapseAll and expandAll handle empty and flat documents safely', async () => {
+        const cases = [
+            ['collapse-all-empty.json', ''],
+            ['collapse-all-flat.json', '{"a": 1}\n'],
+            ['collapse-all-empty.jsx', ''],
+            ['collapse-all-flat.jsx', 'const value = 1;\n'],
+            ['collapse-all-single-line.jsx', 'const value = <div />;\n'],
+        ];
+
+        for (const [name, content] of cases) {
+            const editor = await openFixture(name, content);
+            const before = visibleLineCount(editor);
+
+            await vscode.commands.executeCommand('foldiva.collapseAll');
+            await vscode.commands.executeCommand('foldiva.expandAll');
+            await delay(20);
+
+            assert.strictEqual(visibleLineCount(editor), before, `expected ${name} to remain visible`);
+            assertUnchanged(editor, content);
+        }
+    });
+
     test('is a no-op when there is no active editor', async () => {
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
         assert.strictEqual(vscode.window.activeTextEditor, undefined);
 
         await runCollapseExpand();
+        await vscode.commands.executeCommand('foldiva.collapseAll');
+        await vscode.commands.executeCommand('foldiva.expandAll');
     });
 });

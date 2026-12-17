@@ -57,6 +57,19 @@ function rangesFromNodes(editor, nodes) {
 }
 
 /**
+ * @param {number[]} selectionLines
+ */
+async function foldSelectionLines(selectionLines) {
+    if (!selectionLines.length) return;
+
+    await vscode.commands.executeCommand('editor.fold', {
+        selectionLines,
+        levels: 1,
+        direction: 'down',
+    });
+}
+
+/**
  * Always collapses the valid ranges and remembers the lines it targeted
  * so a follow-up expand can unfold the same structures.
  * @param {import('vscode').TextEditor} editor
@@ -77,11 +90,26 @@ async function foldRanges(editor, ranges) {
         selectionLines,
     });
 
-    await vscode.commands.executeCommand('editor.fold', {
-        selectionLines,
-        levels: 1,
-        direction: 'down',
-    });
+    await foldSelectionLines(selectionLines);
+}
+
+/**
+ * Always collapses the valid ranges without changing the per-editor state
+ * used by Collapse Nested and Expand Nested.
+ * @param {import('vscode').TextEditor} editor
+ * @param {FoldRange[]} ranges
+ */
+async function foldAllRanges(editor, ranges) {
+    const selectionLines = normalizeRanges(ranges).map((range) => range.startLine);
+    await foldSelectionLines(selectionLines);
+}
+
+/**
+ * Expands all folded regions in the active editor using VS Code's built-in command.
+ * The public extension API does not expose individual folded ranges or folding state.
+ */
+async function unfoldAll() {
+    await vscode.commands.executeCommand('editor.unfoldAll');
 }
 
 /**
@@ -132,11 +160,24 @@ async function unfoldNodes(editor, nodes) {
     await unfoldRanges(editor, rangesFromNodes(editor, nodes));
 }
 
+/**
+ * Folds jsonc-parser nodes without changing the per-editor state
+ * used by Collapse Nested and Expand Nested.
+ * @param {import('vscode').TextEditor} editor
+ * @param {{ offset: number, length: number }[]} nodes
+ */
+async function foldAllNodes(editor, nodes) {
+    await foldAllRanges(editor, rangesFromNodes(editor, nodes));
+}
+
 module.exports = {
     foldNodes,
     unfoldNodes,
     foldRanges,
     unfoldRanges,
+    foldAllNodes,
+    foldAllRanges,
+    unfoldAll,
     normalizeRanges,
     nextAction,
 };

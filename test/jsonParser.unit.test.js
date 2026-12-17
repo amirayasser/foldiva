@@ -60,6 +60,34 @@ test('getJsonFoldNodes excludes root array but includes nested arrays', () => {
     assert.ok(nodes.every((node) => node.type === 'array'));
 });
 
+test('getJsonFoldNodes includes the root object and all nested structures when requested', () => {
+    const text = `{
+  "config": {
+    "items": [
+      1,
+      2
+    ]
+  }
+}`;
+    const nodes = getJsonFoldNodes(text, { includeRoot: true });
+    assert.deepEqual(nodes.map((node) => node.type), ['object', 'object', 'array']);
+    assert.equal(nodes[0].offset, 0);
+});
+
+test('getJsonFoldNodes includes the root array when requested', () => {
+    const text = `[
+  [
+    1
+  ],
+  [
+    2
+  ]
+]`;
+    const nodes = getJsonFoldNodes(text, { includeRoot: true });
+    assert.deepEqual(nodes.map((node) => node.type), ['array', 'array', 'array']);
+    assert.equal(nodes[0].offset, 0);
+});
+
 test('getJsonNodes finds objects containing arrays', () => {
     const text = `{
   "config": {

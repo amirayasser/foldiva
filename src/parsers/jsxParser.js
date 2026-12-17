@@ -66,9 +66,11 @@ function walk(value, visit) {
  * foldable because VS Code provides folding ranges for them.
  *
  * @param {string} text
+ * @param {{ includeAll?: boolean }} [options]
  * @returns {{ startLine: number, endLine: number }[]}
  */
-function getJsxFoldRanges(text) {
+function getJsxFoldRanges(text, options = {}) {
+    const { includeAll = false } = options;
     let ast;
     try {
         ast = parseJsxAst(text);
@@ -109,7 +111,7 @@ function getJsxFoldRanges(text) {
      */
     function collect(node, depth) {
         const children = getJsxChildren(node);
-        if (depth >= 2 && node.loc && node.loc.start.line < node.loc.end.line) {
+        if ((includeAll || depth >= 2) && node.loc && node.loc.start.line < node.loc.end.line) {
             ranges.push({ startLine: node.loc.start.line - 1, endLine: node.loc.end.line - 1 });
         }
 

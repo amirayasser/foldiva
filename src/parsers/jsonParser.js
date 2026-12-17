@@ -57,9 +57,11 @@ function getJsonNodes(text, type) {
 
 /**
  * @param {string} text
+ * @param {{ includeRoot?: boolean }} [options]
  * @returns {import('jsonc-parser').Node[]}
  */
-function getJsonFoldNodes(text) {
+function getJsonFoldNodes(text, options = {}) {
+    const { includeRoot = false } = options;
     const root = parseJsonTree(text);
 
     /** @type {import('jsonc-parser').Node[]} */
@@ -67,7 +69,7 @@ function getJsonFoldNodes(text) {
 
     if (root) {
         traverse(root, (node) => {
-            if (node !== root && (node.type === 'object' || node.type === 'array')) {
+            if ((includeRoot || node !== root) && (node.type === 'object' || node.type === 'array')) {
                 nodes.push(node);
             }
         });

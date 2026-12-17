@@ -2,8 +2,8 @@
 const assert = require('node:assert/strict');
 const { getJsxFoldRanges } = require('../src/parsers/jsxParser');
 
-function foldable(text) {
-    return getJsxFoldRanges(text).sort((a, b) => a.startLine - b.startLine || a.endLine - b.endLine);
+function foldable(text, options) {
+    return getJsxFoldRanges(text, options).sort((a, b) => a.startLine - b.startLine || a.endLine - b.endLine);
 }
 
 test('collapses deeper nested JSX but keeps root and first-level children expanded', () => {
@@ -296,4 +296,40 @@ test('handles JSX inside spread attributes as nested children', () => {
 
     const starts = foldable(src).map((r) => r.startLine);
     assert.deepEqual(starts, [4, 5]);
+});
+
+test('includes root and all nested JSX containers when includeAll is requested', () => {
+    const src = [
+        'const el = (',
+        '<div>',              // 1 root
+        '  <section>',        // 2 first-level
+        '    <p>',            // 3 deeper
+        '      <span>',       // 4 deeper
+        '        hi',
+        '      </span>',
+        '    </p>',
+        '  </section>',
+        '</div>',
+        ');',
+    ].join('\n');
+
+    const starts = foldable(src, { includeAll: true }).map((r) => r.startLine);
+    assert.deepEqual(starts, [1, 2, 3, 4]);
+});
+
+test('includes outer multiline self-closing JSX elements when includeAll is requested', () => {
+    const src = [
+        'function Test() {',
+        '  return (',
+        '    <article>',        // 2 root
+        '      <CustomBadge',   // 3 first-level
+        '        title="demo"',
+        '      />',
+        '    </article>',
+        '  );',
+        '}',
+    ].join('\n');
+
+    const starts = foldable(src, { includeAll: true }).map((r) => r.startLine);
+    assert.deepEqual(starts, [2, 3]);
 });

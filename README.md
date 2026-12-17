@@ -9,6 +9,7 @@ Foldiva is a Visual Studio Code extension for folding and expanding nested code 
 - Nested TSX folding for `.tsx` files, including TypeScript syntax.
 - Multiline self-closing JSX elements are folded; the root JSX element and its direct children remain expanded.
 - Separate **Collapse** and **Expand** commands instead of a single toggle action.
+- **Collapse All Structures** and **Expand All Structures** commands for folding or expanding all detected structures, available from the Command Palette.
 - Editor toolbar actions for supported languages.
 - Keyboard shortcuts for both Collapse and Expand.
 - Commands are available from the Command Palette.
@@ -30,6 +31,8 @@ Foldiva checks the VS Code language ID of the active editor.
 | --- | --- | --- | --- | --- |
 | Collapse nested structures | Foldiva: Collapse Nested Structures | `foldiva.collapseNested` | `Ctrl+Alt+Shift+F` | `Cmd+Alt+Shift+F` |
 | Expand nested structures | Foldiva: Expand Nested Structures | `foldiva.expandNested` | `Ctrl+Alt+Shift+U` | `Cmd+Alt+Shift+U` |
+| Collapse all structures | Foldiva: Collapse All Structures | `foldiva.collapseAll` | — | — |
+| Expand all structures | Foldiva: Expand All Structures | `foldiva.expandAll` | — | — |
 
 Shortcuts are active when a text editor has focus and its language ID is supported. They can be changed in VS Code's Keyboard Shortcuts settings.
 
@@ -46,6 +49,8 @@ Shortcuts are active when a text editor has focus and its language ID is support
    - Press `Ctrl+Alt+Shift+U` (`Cmd+Alt+Shift+U` on macOS).
 
 **Collapse** always folds the detected nested structures. **Expand** always unfolds the structures previously targeted by Foldiva while the document is unchanged; after an edit, it recalculates the current fold targets. Invoking either command repeatedly does not toggle between the two actions.
+
+**Collapse All Structures** and **Expand All Structures** are independent of the nested commands and do not change their tracked state. They are available from the Command Palette and do not have default toolbar actions or keyboard shortcuts. **Role of public VS Code APIs:** **Expand All Structures** uses VS Code's built-in unfold-all command because the public extension API does not expose individual folded ranges or folding state.
 
 ## Installation
 

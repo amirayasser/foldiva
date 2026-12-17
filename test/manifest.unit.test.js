@@ -61,6 +61,32 @@ test('toolbar contributions target all supported languages with prioritized orde
     assert.ok(collapseOrder < expandOrder);
 });
 
+test('package exposes separate collapse all and expand all commands without changing toolbar or keybindings', () => {
+    const commands = pkg.contributes.commands;
+    const collapseAll = commands.find((command) => command.command === 'foldiva.collapseAll');
+    const expandAll = commands.find((command) => command.command === 'foldiva.expandAll');
+
+    assert.ok(collapseAll);
+    assert.ok(expandAll);
+    assert.equal(collapseAll.title, 'Collapse All Structures');
+    assert.equal(collapseAll.category, 'Foldiva');
+    assert.equal(expandAll.title, 'Expand All Structures');
+    assert.equal(expandAll.category, 'Foldiva');
+
+    const menuCommands = pkg.contributes.menus['editor/title'].map((item) => item.command);
+    assert.ok(!menuCommands.includes('foldiva.collapseAll'));
+    assert.ok(!menuCommands.includes('foldiva.expandAll'));
+    assert.deepEqual(menuCommands, ['foldiva.collapseNested', 'foldiva.expandNested']);
+
+    const keybindingCommands = pkg.contributes.keybindings.map((binding) => binding.command);
+    assert.ok(!keybindingCommands.includes('foldiva.collapseAll'));
+    assert.ok(!keybindingCommands.includes('foldiva.expandAll'));
+    assert.deepEqual(keybindingCommands, ['foldiva.collapseNested', 'foldiva.expandNested']);
+
+    assert.ok(!pkg.activationEvents.includes('onCommand:foldiva.collapseAll'));
+    assert.ok(!pkg.activationEvents.includes('onCommand:foldiva.expandAll'));
+});
+
 test('unit and VS Code integration tests use separate runners', () => {
     assert.equal(pkg.scripts['test:unit'], 'node --test test/*.unit.test.js');
     assert.equal(pkg.scripts['test:integration'], 'vscode-test');
