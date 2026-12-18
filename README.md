@@ -1,22 +1,19 @@
 # Foldiva
 
-Foldiva is a Visual Studio Code extension for folding and expanding nested code structures. It reduces visual clutter in deeply nested JSON and React files, making it easier to review outer structure and then return to the full details.
+Foldiva is a Visual Studio Code extension for collapsing and expanding nested structures in JSON, JSONC, JSX, and TSX files. It helps you review large configuration files and React components by hiding inner detail while keeping the surrounding structure visible.
 
 ## Features
 
-- Smart nested folding for JSON and JSONC, including nested objects and arrays.
-- Nested JSX folding for `.jsx` files.
-- Nested TSX folding for `.tsx` files, including TypeScript syntax.
-- Multiline self-closing JSX elements are folded; the root JSX element and its direct children remain expanded.
-- Separate **Collapse** and **Expand** commands instead of a single toggle action.
-- **Collapse All Structures** and **Expand All Structures** commands for folding or expanding all detected structures, available from the Command Palette.
-- Editor toolbar actions for supported languages.
-- Keyboard shortcuts for both Collapse and Expand.
-- Commands are available from the Command Palette.
+- Collapse and expand nested objects and arrays in JSON and JSONC.
+- Fold nested JSX and TSX elements and fragments, including multiline self-closing elements.
+- Keep outer JSX structure visible with the nested commands, or fold every multiline structure with the all commands.
+- Four explicit commands instead of a single toggle action.
+- Editor toolbar actions and keyboard shortcuts for the nested commands, with Command Palette access for all four commands.
+- Commands act on the active editor and do not change the document text.
 
 ## Supported Languages
 
-Foldiva checks the VS Code language ID of the active editor.
+Foldiva uses the language ID of the active editor.
 
 | Language | VS Code language ID | Typical file type |
 | --- | --- | --- |
@@ -27,61 +24,85 @@ Foldiva checks the VS Code language ID of the active editor.
 
 ## Commands and Keyboard Shortcuts
 
-| Action | Command Palette | Command ID | Windows/Linux | macOS |
-| --- | --- | --- | --- | --- |
-| Collapse nested structures | Foldiva: Collapse Nested Structures | `foldiva.collapseNested` | `Ctrl+Alt+Shift+F` | `Cmd+Alt+Shift+F` |
-| Expand nested structures | Foldiva: Expand Nested Structures | `foldiva.expandNested` | `Ctrl+Alt+Shift+U` | `Cmd+Alt+Shift+U` |
-| Collapse all structures | Foldiva: Collapse All Structures | `foldiva.collapseAll` | — | — |
-| Expand all structures | Foldiva: Expand All Structures | `foldiva.expandAll` | — | — |
+| Command | Command Palette | Command ID | Editor toolbar | Windows/Linux | macOS |
+| --- | --- | --- | --- | --- | --- |
+| Collapse nested structures | Foldiva: Collapse Nested Structures | `foldiva.collapseNested` | Yes | `Ctrl+Alt+Shift+F` | `Cmd+Alt+Shift+F` |
+| Expand nested structures | Foldiva: Expand Nested Structures | `foldiva.expandNested` | Yes | `Ctrl+Alt+Shift+U` | `Cmd+Alt+Shift+U` |
+| Collapse all structures | Foldiva: Collapse All Structures | `foldiva.collapseAll` | No | — | — |
+| Expand all structures | Foldiva: Expand All Structures | `foldiva.expandAll` | No | — | — |
 
-Shortcuts are active when a text editor has focus and its language ID is supported. They can be changed in VS Code's Keyboard Shortcuts settings.
+Keyboard shortcuts are active when a text editor has focus and its language ID is supported. They can be changed in VS Code's Keyboard Shortcuts settings.
+
+## Nested vs. All Commands
+
+| | Nested commands | All commands |
+| --- | --- | --- |
+| JSON and JSONC scope | Fold every nested multiline object and array; keep the outermost object or array expanded. | Fold every multiline object and array, including the outermost object or array. |
+| JSX and TSX scope | Fold JSX elements and fragments below the first child level; keep each outermost JSX element and its direct children expanded. | Fold every multiline JSX element and fragment, including the outermost elements. |
+| Expand behavior | **Expand Nested Structures** restores the structures Foldiva last targeted while the document is unchanged; after an edit, it recalculates the current targets. | **Expand All Structures** expands every folded region in the active supported editor, including folds created outside Foldiva. |
+| State | Tracks its own collapse targets per editor. | Independent of the nested commands and does not change their tracked state. |
+| Access | Editor toolbar, keyboard shortcuts, and Command Palette. | Command Palette. |
 
 ## Usage
 
 1. Open a JSON, JSONC, JSX, or TSX file in VS Code.
-2. To collapse nested structures:
-   - Click the **Collapse Nested Structures** action in the editor toolbar, or
-   - Run **Foldiva: Collapse Nested Structures** from the Command Palette, or
-   - Press `Ctrl+Alt+Shift+F` (`Cmd+Alt+Shift+F` on macOS).
-3. To expand the structures targeted by Foldiva:
-   - Click the **Expand Nested Structures** action in the editor toolbar, or
-   - Run **Foldiva: Expand Nested Structures** from the Command Palette, or
-   - Press `Ctrl+Alt+Shift+U` (`Cmd+Alt+Shift+U` on macOS).
+2. Run one of the commands from the table above. The nested commands are also available from the editor toolbar and keyboard shortcuts.
 
-**Collapse** always folds the detected nested structures. **Expand** always unfolds the structures previously targeted by Foldiva while the document is unchanged; after an edit, it recalculates the current fold targets. Invoking either command repeatedly does not toggle between the two actions.
+### JSON and JSONC example
 
-**Collapse All Structures** and **Expand All Structures** are independent of the nested commands and do not change their tracked state. They are available from the Command Palette and do not have default toolbar actions or keyboard shortcuts. **Role of public VS Code APIs:** **Expand All Structures** uses VS Code's built-in unfold-all command because the public extension API does not expose individual folded ranges or folding state.
+```json
+{
+  "name": "demo",
+  "config": {
+    "items": [1, 2]
+  }
+}
+```
+
+- **Collapse Nested Structures** folds `"config"` and `"items"` while leaving the root object visible.
+- **Collapse All Structures** folds those structures and the outermost object as well.
+- **Expand Nested Structures** restores the structures targeted by the last nested collapse while the document is unchanged.
+- **Expand All Structures** expands every folded region in the active editor, including folds you created manually.
+
+### JSX and TSX example
+
+```jsx
+const Card = () => (
+  <article>
+    <section>
+      <p>
+        Hello
+      </p>
+    </section>
+  </article>
+);
+```
+
+- **Collapse Nested Structures** keeps `<article>` and `<section>` expanded and folds `<p>`.
+- **Collapse All Structures** folds `<article>`, `<section>`, and `<p>`.
+- **Expand Nested Structures** restores the targets from the last nested collapse.
+- **Expand All Structures** expands every folded region in the active editor.
 
 ## Installation
 
 Foldiva requires VS Code 1.150 or later.
 
-To install a local VSIX package:
+- **From the Marketplace:** open the Extensions view (`Ctrl+Shift+X` or `Cmd+Shift+X`), search for **Foldiva**, and select **Install**.
+- **From a local VSIX:** open the Extensions view, select the **...** menu, and choose **Install from VSIX...**.
 
-1. If you do not already have a packaged `.vsix` file, build one from the extension source:
+To build and install a local VSIX from source:
 
-   ```bash
-   npm install
-   npx @vscode/vsce package
-   ```
+```bash
+npm install
+npx @vscode/vsce package
+code --install-extension <path-to-vsix>
+```
 
-2. Install the generated `.vsix` file using one of these options:
-   - In VS Code, open the Extensions view, select the **...** menu, and choose **Install from VSIX...**.
-   - From a terminal, run:
+## Known Limitations
 
-     ```bash
-     code --install-extension foldiva-0.0.1.vsix
-     ```
-
-## Screenshots
-
-No screenshots or GIFs are currently included in the repository.
-
-Useful additions to capture later:
-
-- A before-and-after screenshot of collapsing a deeply nested JSON or JSONC file, with the editor toolbar visible.
-- A short GIF showing the Collapse and Expand toolbar actions on a nested JSX or TSX file.
-- A screenshot of both Foldiva commands in the Command Palette.
+- JSX and TSX fold detection is syntax-based. Files with syntax errors may not produce fold targets.
+- **Expand All Structures** expands all folded regions in the active supported editor because VS Code's public extension API does not expose individual folded ranges or folding state.
+- Commands apply only to the active supported editor. Foldiva does not fold files automatically when they are opened.
 
 ## License
 

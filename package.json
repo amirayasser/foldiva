@@ -3,7 +3,7 @@
   "displayName": "Foldiva",
   "description": "Smart code folding for JSON, JSONC, JSX, and TSX.",
   "icon": "images/icon.png",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "publisher": "amirayasser",
   "license": "MIT",
   "repository": {
