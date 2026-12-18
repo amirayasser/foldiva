@@ -1,5 +1,11 @@
 # Foldiva
 
+
+[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/amirayasser.foldiva?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=amirayasser.foldiva)
+
+[Install Foldiva](https://marketplace.visualstudio.com/items?itemName=amirayasser.foldiva)
+
+
 Foldiva is a Visual Studio Code extension for collapsing and expanding nested structures in JSON, JSONC, JSX, and TSX files. It helps you review large configuration files and React components by hiding inner detail while keeping the surrounding structure visible.
 
 ## Features
